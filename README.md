@@ -25,7 +25,7 @@ This creates:
 | `bin\EasyScan.exe` | The app window |
 | `bin\EasyScanCLI.exe` | The command line and MCP server |
 
-Copy both files anywhere you like, such as `Documents\Easy Scan`, and make a desktop shortcut to `EasyScan.exe`. The window remembers its settings in `EasyScan.settings` next to the program. Scans are saved to `Documents\Scans` unless you choose another folder.
+Copy both files to `C:\Program Files\Easy Scan` (or any folder) and make a desktop shortcut to `EasyScan.exe`. A folder only admins can write to, like Program Files, is best: programs running as you, AI tools included, then can't change what gets run. The window remembers its settings in `%APPDATA%\Easy Scan\EasyScan.settings`. Scans are saved to `Documents\Scans` unless you choose another folder.
 
 ## Command line
 
@@ -49,14 +49,14 @@ Each command prints one line of JSON, and the exit code is 0 on success and 1 on
 **Claude Code:**
 
 ```powershell
-claude mcp add --scope user easy-scan -- "C:\path\to\EasyScanCLI.exe" mcp
+claude mcp add --scope user easy-scan -- "C:\Program Files\Easy Scan\EasyScanCLI.exe" mcp
 ```
 
 **Codex** (`~/.codex/config.toml`):
 
 ```toml
 [mcp_servers.easy-scan]
-command = 'C:\path\to\EasyScanCLI.exe'
+command = 'C:\Program Files\Easy Scan\EasyScanCLI.exe'
 args = ["mcp"]
 ```
 
@@ -65,7 +65,7 @@ args = ["mcp"]
 ```json
 {
   "mcpServers": {
-    "easy-scan": { "command": "C:\\path\\to\\EasyScanCLI.exe", "args": ["mcp"] }
+    "easy-scan": { "command": "C:\\Program Files\\Easy Scan\\EasyScanCLI.exe", "args": ["mcp"] }
   }
 }
 ```

@@ -457,6 +457,7 @@ namespace EasyScan
         {
             try
             {
+                Directory.CreateDirectory(Path.GetDirectoryName(Settings.FilePath));
                 File.WriteAllLines(Settings.FilePath, new[] {
                     "folder=" + saveFolder,
                     "source=" + (rbFeeder.Checked ? "feeder" : "glass"),

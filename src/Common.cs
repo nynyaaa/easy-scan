@@ -33,12 +33,17 @@ namespace EasyScan
         }
     }
 
-    // Settings saved by the window in EasyScan.settings next to the program, and read by the command line too.
+    // Settings saved by the window in %APPDATA%\Easy Scan\EasyScan.settings, and read by the command line too.
+    // (Not next to the program, so it can live in a folder only admins can write to, like Program Files.)
     static class Settings
     {
         public static string FilePath
         {
-            get { return Path.Combine(Path.GetDirectoryName(typeof(Settings).Assembly.Location), "EasyScan.settings"); }
+            get
+            {
+                string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Easy Scan");
+                return Path.Combine(dir, "EasyScan.settings");
+            }
         }
 
         public static string DefaultFolder
