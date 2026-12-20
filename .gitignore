@@ -1,0 +1,5 @@
+# Build output (run build.ps1)
+bin/
+
+# Saved by the app next to the program
+*.settings
