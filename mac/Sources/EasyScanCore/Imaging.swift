@@ -5,9 +5,13 @@ import ImageIO
 import UniformTypeIdentifiers
 
 public enum Imaging {
+    /// Reads and decodes the whole image now. ImageIO otherwise decodes lazily from the file,
+    /// and the scan's page files are deleted right after loading: the page would come out gray.
     public static func load(_ url: URL) -> CGImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+        guard let data = try? Data(contentsOf: url),
+              let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options = [kCGImageSourceShouldCacheImmediately: true] as CFDictionary
+        return CGImageSourceCreateImageAtIndex(source, 0, options)
     }
 
     /// The image as plain 8-bit sRGB, so gray scans and odd formats encode the same way.

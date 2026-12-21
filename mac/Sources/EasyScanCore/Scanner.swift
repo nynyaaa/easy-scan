@@ -460,7 +460,8 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
     }
 
     public func scannerDevice(_ scanner: ICScannerDevice, didScanTo url: URL) {
-        Log.write("Page file: \(url.lastPathComponent)")
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber
+        Log.write("Page file: \(url.lastPathComponent), \(size?.intValue ?? -1) bytes")
         onPageFile?(url)
     }
 
