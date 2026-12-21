@@ -10,7 +10,7 @@ Easy Scan was built as a replacement for heavyweight vendor scanning apps. It ta
 - **Multi-page documents.** Each scan adds pages. You can rotate or remove pages, then save everything as one PDF or as JPG pictures.
 - **No installer and no dependencies.** It's built with the C# compiler that ships with Windows.
 
-**macOS:** a separate Mac version, with the same window, command line and MCP tools, is in [`mac/`](mac/README.md). It hasn't been tested on a Mac yet.
+**macOS:** a separate Mac version, with the same window, command line and MCP tools, is in [`mac/`](mac/README.md). It was tested on macOS 26 with the same HP printer.
 
 ## Build
 

@@ -1,6 +1,8 @@
 # Testing the Mac version
 
-This code was written on Windows and has never been compiled or run on a Mac. These are the checks to do the first time. The easiest way is to open this repo in **Claude Code on the Mac** and ask it to go through this list: it can fix build errors and read the log.
+The checks to run after changing the scanning code, or on a new Mac or scanner. All of them passed on macOS 26 with an HP Color LaserJet MFP M477fdn. The easiest way is to open this repo in **Claude Code on the Mac** and ask it to go through this list: it can fix build errors and read the log.
+
+Before testing the feeder, check that the log's first line names Apple's driver (`AirScanScanner.app`), not a vendor driver. See [If the feeder stops partway](README.md#if-the-feeder-stops-partway).
 
 Keep a few sheets of paper next to the printer.
 
@@ -12,14 +14,6 @@ cd mac
 ```
 
 - [ ] It builds with no errors.
-
-If it fails, the most likely spots are ImageCaptureCore names that were written from memory, all in `Sources/EasyScanCore/Scanner.swift`:
-
-- `ICDeviceTypeMask(rawValue:)!`
-- `requestSelect(_:)`
-- `.typeUSLetter`
-- `.RGB` / `.gray`
-- `.depth8Bits`
 
 ## 2. Command line
 

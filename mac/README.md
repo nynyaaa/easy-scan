@@ -2,7 +2,7 @@
 
 The Mac version of Easy Scan. It works the same way as the Windows version: the same window steps, the same command-line commands and JSON output, and the same MCP tools for AI apps (`scanner_status`, `scan_document`). The code is separate, written in Swift for macOS.
 
-> **Status: not tested on a Mac yet.** It was written on Windows and still needs a first build and real scans. See [TESTING.md](TESTING.md).
+Tested on macOS 26 (Apple silicon) with an HP Color LaserJet MFP M477fdn over the network: glass scans, two-sided feeder stacks, the window, the command line and the MCP tools. [TESTING.md](TESTING.md) lists the checks.
 
 ## How it scans
 
@@ -49,6 +49,8 @@ This makes:
 cp -R "dist/Easy Scan.app" /Applications/
 sudo mkdir -p /usr/local/bin && sudo cp dist/easyscan /usr/local/bin/
 ```
+
+Without an admin password, put `easyscan` in a folder of your own that's on your `PATH` instead, such as `~/.local/bin`, and use that path in the AI app settings below.
 
 The first time Easy Scan saves to Documents, macOS asks for permission. Click **Allow**.
 
