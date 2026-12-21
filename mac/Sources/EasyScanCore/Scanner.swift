@@ -186,18 +186,32 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
                         scanner.documentName = "Page"
                         scanner.documentUTI = UTType.jpeg.identifier
 
+                        // Pages are decoded on a background queue, in order. ImageCaptureCore delivers the
+                        // scanner's data on the main thread, and the feeder fails mid-sheet if the main
+                        // thread is busy decoding the previous page when the next one is coming in.
+                        // Every page arrives as Page.jpeg, so each is first renamed out of the way.
+                        let decodeQueue = DispatchQueue(label: "EasyScan.decode", qos: .userInitiated)
+                        var pageNumber = 0
                         self.onPageFile = { url in
-                            guard let image = Imaging.load(url) else {
-                                Log.write("Couldn't read the scanned file \(url.lastPathComponent)")
-                                return
-                            }
-                            try? FileManager.default.removeItem(at: url)
-                            let page = Page(image: image, dpi: dpi)
-                            pages.append(page)
-                            onPage(page)
                             self.armWatchdog(scanner, seconds: 90)   // the next page should come well within this
+                            pageNumber += 1
+                            let mine = folder.appendingPathComponent("page-\(pageNumber).\(url.pathExtension)")
+                            let file = (try? FileManager.default.moveItem(at: url, to: mine)) != nil ? mine : url
+                            decodeQueue.async {
+                                let image = Imaging.load(file)
+                                try? FileManager.default.removeItem(at: file)
+                                DispatchQueue.main.async {
+                                    guard let image = image else {
+                                        Log.write("Couldn't read the scanned file \(file.lastPathComponent)")
+                                        return
+                                    }
+                                    let page = Page(image: image, dpi: dpi)
+                                    pages.append(page)
+                                    onPage(page)
+                                }
+                            }
                         }
-                        self.onScanDone = { error in
+                        func finishScan(_ error: Error?) {
                             if let error = error { Log.write("Scan ended with error" + Messages.details(error)) }
                             if pages.isEmpty, let ours = error as? ScanError {
                                 return finish(.failure(ours), scanner)   // stalled or disconnected: say so
@@ -209,6 +223,8 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
                                 "The scanner reported a problem after \(pages.count) page\(pages.count == 1 ? "" : "s"). Check that every page came through." + Messages.details(error)
                             finish(.success(ScanOutcome(pages: pages, warning: warning)), scanner)
                         }
+                        // Finish only after the pages still being decoded have been delivered.
+                        self.onScanDone = { error in decodeQueue.async { DispatchQueue.main.async { finishScan(error) } } }
                         self.armWatchdog(scanner, seconds: 120)   // the first page takes longest: the scanner warms up
                         scanner.requestScan()
                     }

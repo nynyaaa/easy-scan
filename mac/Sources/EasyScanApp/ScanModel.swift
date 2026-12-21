@@ -74,18 +74,26 @@ final class ScanModel: ObservableObject {
         lastSaved = []
         show(source == .feeder ? "Scanning the pages in the feeder…" : "Scanning…")
         let countBefore = pages.count
+        // Thumbnails are made off the main thread, in order: the scanner's data arrives on the main
+        // thread, and keeping it busy can make the feeder fail mid-sheet.
+        let thumbnails = DispatchQueue(label: "EasyScan.thumbnails", qos: .userInitiated)
 
         ScannerController.shared.scan(
             source: source,
             bothSides: source == .feeder && bothSides,
             mode: mode,
             onPage: { [weak self] page in
-                guard let self = self else { return }
-                self.pages.append(ScannedPage(page))
-                let n = self.pages.count - countBefore
-                self.show("Scanned \(n) page\(n == 1 ? "" : "s")…")
+                thumbnails.async {
+                    let scanned = ScannedPage(page)
+                    DispatchQueue.main.async {
+                        guard let self = self else { return }
+                        self.pages.append(scanned)
+                        let n = self.pages.count - countBefore
+                        self.show("Scanned \(n) page\(n == 1 ? "" : "s")…")
+                    }
+                }
             },
-            completion: { [weak self] result in
+            completion: { result in thumbnails.async { DispatchQueue.main.async { [weak self] in
                 guard let self = self else { return }
                 self.scanning = false
                 self.refreshScannerName()
@@ -101,7 +109,7 @@ final class ScanModel: ObservableObject {
                 case .failure(let error):
                     self.show(error.message, error: true)
                 }
-            })
+            } } })
     }
 
     // MARK: - Pages
