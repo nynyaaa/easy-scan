@@ -165,6 +165,7 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
                     if let error = error {
                         return finish(.failure(ScanError("Couldn't connect to the scanner. It may be busy with another app or computer." + Messages.details(error))), scanner)
                     }
+                    self.waitForUnits(scanner) { _ in
                     if !self.offers(scanner, unitType) {
                         return finish(.failure(ScanError(feeder ? "This scanner has no document feeder." : "This scanner has no glass.")), scanner)
                     }
@@ -211,6 +212,7 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
                         self.armWatchdog(scanner, seconds: 120)   // the first page takes longest: the scanner warms up
                         scanner.requestScan()
                     }
+                    }
                 }
             }
         }
@@ -235,7 +237,7 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
                     if let error = error {
                         return finish(.failure(ScanError("Found \(name), but couldn't connect to it." + Messages.details(error))), scanner)
                     }
-                    let types = Self.unitTypes(scanner)
+                    self.waitForUnits(scanner) { types in
                     let hasGlass = types.contains(ICScannerFunctionalUnitType.flatbed.rawValue)
                     let hasFeeder = types.contains(ICScannerFunctionalUnitType.documentFeeder.rawValue)
                     guard hasFeeder else {
@@ -245,6 +247,7 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
                     self.select(scanner, .documentFeeder) { unit, _ in
                         let duplex = (unit as? ICScannerFunctionalUnitDocumentFeeder)?.supportsDuplexScanning ?? false
                         finish(.success(ScannerInfo(name: name, hasGlass: hasGlass, hasFeeder: true, canScanBothSides: duplex)), scanner)
+                    }
                     }
                 }
             }
@@ -280,6 +283,24 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
             self.onOpen = nil
             waiter(ScanError("the scanner didn't answer"))
         }
+    }
+
+    /// Right after a session opens, the scanner hasn't reported its glass and feeder yet:
+    /// `availableFunctionalUnitTypes` is empty for a moment. Wait for it (up to `timeout`).
+    private func waitForUnits(_ scanner: ICScannerDevice, timeout: Double = 10,
+                              completion: @escaping ([UInt]) -> Void) {
+        let start = Date()
+        func check() {
+            let types = Self.unitTypes(scanner)
+            let waited = Date().timeIntervalSince(start)
+            if !types.isEmpty || waited >= timeout {
+                Log.write("Units reported: \(types) after \(String(format: "%.1f", waited))s")
+                completion(types)
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { check() }
+        }
+        check()
     }
 
     private func offers(_ scanner: ICScannerDevice, _ type: ICScannerFunctionalUnitType) -> Bool {
@@ -408,6 +429,14 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
     public func device(_ device: ICDevice, didOpenSessionWithError error: Error?) {
         Log.write("Session opened" + Messages.details(error))
         if let waiter = onOpen { onOpen = nil; waiter(error) }
+    }
+
+    public func deviceDidBecomeReady(_ device: ICDevice) {
+        Log.write("Device ready")
+    }
+
+    public func scannerDeviceDidBecomeAvailable(_ scanner: ICScannerDevice) {
+        Log.write("Scanner available")
     }
 
     public func device(_ device: ICDevice, didCloseSessionWithError error: Error?) {
