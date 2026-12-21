@@ -343,6 +343,11 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
             if size.width > 0 && size.height > 0 { unit.scanArea = NSRect(origin: .zero, size: size) }
         }
         Log.write("Set up: \(dpi) dpi, area \(unit.scanArea), supported resolutions \(Array(unit.supportedResolutions).prefix(20))")
+        if let feeder = unit as? ICScannerFunctionalUnitDocumentFeeder {
+            Log.write("Feeder: paper loaded \(feeder.documentLoaded), type \(feeder.documentType.rawValue), " +
+                      "size \(feeder.documentSize), supported types \(Array(feeder.supportedDocumentTypes)), " +
+                      "duplex \(feeder.duplexScanningEnabled), state \(feeder.state.rawValue)")
+        }
         return dpi
     }
 
@@ -463,6 +468,14 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
         let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber
         Log.write("Page file: \(url.lastPathComponent), \(size?.intValue ?? -1) bytes")
         onPageFile?(url)
+    }
+
+    public func device(_ device: ICDevice, didReceiveStatusInformation status: [ICDeviceStatus: Any]) {
+        Log.write("Status from scanner: \(status)")
+    }
+
+    public func device(_ device: ICDevice, didEncounterError error: Error?) {
+        Log.write("Scanner error" + Messages.details(error))
     }
 
     public func scannerDevice(_ scanner: ICScannerDevice, didCompleteScanWithError error: Error?) {
