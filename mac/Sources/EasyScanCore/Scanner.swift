@@ -285,16 +285,19 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
         }
     }
 
-    /// Right after a session opens, the scanner hasn't reported its glass and feeder yet:
-    /// `availableFunctionalUnitTypes` is empty for a moment. Wait for it (up to `timeout`).
+    /// Right after a session opens, the scanner reports its glass and feeder and then selects its
+    /// default unit on its own. Wait for both (up to `timeout`) before asking for a unit: a request
+    /// sent earlier crosses with that automatic selection, its answer arrives after the scan has
+    /// started, and the feeder never sends data. On the first session `availableFunctionalUnitTypes`
+    /// is empty for a moment; on later ones in the same process it is already filled in.
     private func waitForUnits(_ scanner: ICScannerDevice, timeout: Double = 10,
                               completion: @escaping ([UInt]) -> Void) {
         let start = Date()
         func check() {
             let types = Self.unitTypes(scanner)
             let waited = Date().timeIntervalSince(start)
-            if !types.isEmpty || waited >= timeout {
-                Log.write("Units reported: \(types) after \(String(format: "%.1f", waited))s")
+            if (!types.isEmpty && selectedType != nil) || waited >= timeout {
+                Log.write("Units reported: \(types), default unit \(selectedType.map { String($0.rawValue) } ?? "none") after \(String(format: "%.1f", waited))s")
                 completion(types)
                 return
             }
