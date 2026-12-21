@@ -8,6 +8,23 @@ The Mac version of Easy Scan. It works the same way as the Windows version: the 
 
 It uses **ImageCaptureCore**, the framework the Mac's own Image Capture app uses. Network scanners that support AirScan (eSCL) work without installing any driver; the HP Color LaserJet MFP M477fdn does. Feeder scans run as **one job for the whole stack**, like the Windows version.
 
+### If the feeder stops partway
+
+If a feeder scan stops with a sheet stuck halfway and no error on the printer, check which driver macOS uses for the scanner. Run a scan with `EASYSCAN_LOG` set (see [Command line](#command-line)); the first line of the log names it:
+
+```
+Found scanner: HP Color LaserJet MFP M477fdn, driver /Library/Image Capture/Devices/HP Scanner 3.app
+```
+
+An old vendor driver in `/Library/Image Capture/Devices` takes over from Apple's AirScan driver. On the test Mac, HP Scanner 3 (version 4.25) cut feeder jobs off in 2 of 4 tries; Apple's driver scanned 3 stacks of 8 pages with no errors. To switch, move the vendor driver aside (this keeps a copy you can move back), then restart the Mac's scanner service:
+
+```bash
+sudo mv "/Library/Image Capture/Devices/HP Scanner 3.app" ~/Documents/HP-Scanner-3-backup.app
+killall icdd
+```
+
+The log should then say `driver /System/Library/Image Capture/Devices/AirScanScanner.app`.
+
 ## Build
 
 You need macOS 12 or later and Xcode, or just Apple's Command Line Tools:
