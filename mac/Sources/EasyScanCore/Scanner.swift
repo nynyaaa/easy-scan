@@ -61,7 +61,10 @@ enum Messages {
     static let duplexNeedsFeeder = "Scanning both sides only works with the document feeder."
     static let stalled = "The scanner stopped responding. Check the printer's screen for a paper jam or an error."
 
-    static func noPages(feeder: Bool, _ error: Error?) -> String {
+    static func noPages(feeder: Bool, paperLoaded: Bool?, _ error: Error?) -> String {
+        if feeder && paperLoaded == true {
+            return "The scanner stopped before sending any pages. If a sheet is stuck in the feeder, take it out, then try again." + details(error)
+        }
         if feeder {
             return "No pages were scanned. Check that your pages are loaded face up in the document feeder, then try again."
         }
@@ -102,6 +105,11 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
     private var onPageFile: ((URL) -> Void)?
     private var onScanDone: ((Error?) -> Void)?
     private var watchdog: DispatchWorkItem?
+    /// What the feeder said about paper when the scan was set up, and the last error the scanner
+    /// reported during the scan. The scanner reports errors separately: the scan itself then ends
+    /// without one.
+    private var paperLoaded: Bool?
+    private var scannerError: Error?
 
     private override init() { super.init() }
 
@@ -212,12 +220,13 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
                             }
                         }
                         func finishScan(_ error: Error?) {
+                            let error = error ?? self.scannerError
                             if let error = error { Log.write("Scan ended with error" + Messages.details(error)) }
                             if pages.isEmpty, let ours = error as? ScanError {
                                 return finish(.failure(ours), scanner)   // stalled or disconnected: say so
                             }
                             if pages.isEmpty {
-                                return finish(.failure(ScanError(Messages.noPages(feeder: feeder, error))), scanner)
+                                return finish(.failure(ScanError(Messages.noPages(feeder: feeder, paperLoaded: self.paperLoaded, error))), scanner)
                             }
                             let warning: String? = error == nil ? nil :
                                 "The scanner reported a problem after \(pages.count) page\(pages.count == 1 ? "" : "s"). Check that every page came through." + Messages.details(error)
@@ -225,6 +234,7 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
                         }
                         // Finish only after the pages still being decoded have been delivered.
                         self.onScanDone = { error in decodeQueue.async { DispatchQueue.main.async { finishScan(error) } } }
+                        self.scannerError = nil
                         self.armWatchdog(scanner, seconds: 120)   // the first page takes longest: the scanner warms up
                         scanner.requestScan()
                     }
@@ -345,6 +355,7 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
 
     /// Sets resolution, colors and scan area. Returns the resolution used.
     private func configure(_ unit: ICScannerFunctionalUnit, bothSides: Bool, mode: ScanMode) throws -> Int {
+        paperLoaded = (unit as? ICScannerFunctionalUnitDocumentFeeder)?.documentLoaded
         unit.measurementUnit = .inches
         let dpi = Self.pickResolution(unit.supportedResolutions, wanted: 300)
         unit.resolution = dpi
@@ -430,7 +441,7 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
 
     public func deviceBrowser(_ browser: ICDeviceBrowser, didAdd device: ICDevice, moreComing: Bool) {
         if let scanner = device as? ICScannerDevice, !scanners.contains(where: { $0 === scanner }) {
-            Log.write("Found scanner: \(scanner.name ?? "?")")
+            Log.write("Found scanner: \(scanner.name ?? "?"), driver \(scanner.modulePath), connection \(scanner.transportType ?? "?")")
             scanners.append(scanner)
         }
         if !moreComing {
@@ -495,6 +506,7 @@ public final class ScannerController: NSObject, ICDeviceBrowserDelegate, ICScann
 
     public func device(_ device: ICDevice, didEncounterError error: Error?) {
         Log.write("Scanner error" + Messages.details(error))
+        if let error = error { scannerError = error }
     }
 
     public func scannerDevice(_ scanner: ICScannerDevice, didCompleteScanWithError error: Error?) {
