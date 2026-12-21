@@ -1,0 +1,24 @@
+# Builds the Mac version on GitHub's Mac machines, so code errors show up without a Mac.
+# It can't scan (no printer there); real tests are in mac/TESTING.md.
+# The built app is attached to each run as "EasyScan-Mac" for download.
+name: Mac build
+
+on:
+  push:
+    paths: ["mac/**", ".github/workflows/mac-build.yml"]
+  pull_request:
+    paths: ["mac/**", ".github/workflows/mac-build.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: mac
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EasyScan-Mac
+          path: mac/dist/EasyScan-Mac.zip

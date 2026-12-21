@@ -3,3 +3,7 @@ bin/
 
 # Saved by the app next to the program
 *.settings
+
+# Mac build output (run mac/build.sh)
+mac/.build/
+mac/dist/
